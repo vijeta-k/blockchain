@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blockchain Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #38bdf8;
+    }
+
+    .blockchain {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .block {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 15px;
+      width: 220px;
+      text-align: left;
+      box-shadow: 0 0 10px rgba(56,189,248,0.3);
+    }
+
+    .block h3 {
+      margin: 0 0 10px;
+      color: #22c55e;
+    }
+
+    input, button {
+      margin-top: 5px;
+      width: 100%;
+      padding: 5px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    input {
+      background: #334155;
+      color: white;
+    }
+
+    button {
+      background: #38bdf8;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0ea5e9;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔗 Blockchain Visual Demo</h1>
+  <p>Edit block data and see how hashes change!</p>
+
+  <button onclick="addBlock()">➕ Add Block</button>
+
+  <div class="blockchain" id="blockchain"></div>
+
+  <script>
+    let blockchain = [];
+
+    function hashBlock(index, data, prevHash) {
+      const str = index + data + prevHash;
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash << 5) - hash + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return hash.toString(16);
+    }
+
+    function createBlock(data) {
+      const index = blockchain.length;
+      const prevHash = index === 0 ? "0" : blockchain[index - 1].hash;
+      const hash = hashBlock(index, data, prevHash);
+
+      return { index, data, prevHash, hash };
+    }
+
+    function addBlock() {
+      const newBlock = createBlock("New Data");
+      blockchain.push(newBlock);
+      render();
+    }
+
+    function updateBlock(index, newData) {
+      blockchain[index].data = newData;
+
+      // Recalculate this and all following blocks
+      for (let i = index; i < blockchain.length; i++) {
+        const prevHash = i === 0 ? "0" : blockchain[i - 1].hash;
+        blockchain[i].prevHash = prevHash;
+        blockchain[i].hash = hashBlock(i, blockchain[i].data, prevHash);
+      }
+
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById("blockchain");
+      container.innerHTML = "";
+
+      blockchain.forEach((block, i) => {
+        const div = document.createElement("div");
+        div.className = "block";
+
+        div.innerHTML = `
+          <h3>Block ${block.index}</h3>
+          <label>Data:</label>
+          <input value="${block.data}" 
+                 oninput="updateBlock(${i}, this.value)" />
+          
+          <p><strong>Prev Hash:</strong><br>${block.prevHash}</p>
+          <p><strong>Hash:</strong><br>${block.hash}</p>
+        `;
+
+        container.appendChild(div);
+      });
+    }
+
+    // Initialize with first block
+    addBlock();
+  </script>
+
+</body>
+</html>
